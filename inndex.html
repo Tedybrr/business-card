@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0c">
+<title>Your Name – Business Card</title>
+<style>
+  :root {
+    --page: #0b0b0c;          /* page background behind the card */
+    --gold: #d4af37;
+    --gold-light: #f7e08a;
+    --btn: #000000;
+    --btn-text: #ffffff;
+  }
+  @property --a { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--page); }
+  body {
+    min-height: 100dvh;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* ---------- PORTRAIT (default): card in the middle, button right under ---------- */
+  .stage {
+    min-height: 100dvh;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 28px;
+    padding: max(20px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+  }
+  .card-wrap { width: 100%; display: flex; justify-content: center; }
+  .card {
+    display: block;
+    width: 100%; max-width: 560px; height: auto;
+    border-radius: 10px;
+    box-shadow: 0 10px 40px rgba(0,0,0,.6);
+  }
+
+  /* ---------- Button with animated golden border ---------- */
+  .btn-wrap { width: 100%; display: flex; flex-direction: column; align-items: center; }
+  .glow {
+    position: relative;
+    width: min(100%, 340px);
+    padding: 2px;                       /* border thickness */
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--gold), var(--gold-light), var(--gold)); /* fallback */
+    background: conic-gradient(from var(--a), transparent 0deg, var(--gold) 60deg, var(--gold-light) 100deg,
+                var(--gold) 140deg, transparent 200deg, transparent 360deg);
+    animation: spin 3.2s linear infinite;
+  }
+  .glow::before {                       /* soft golden halo */
+    content: ""; position: absolute; inset: -4px; z-index: -1;
+    border-radius: 999px;
+    background: inherit; filter: blur(14px); opacity: .55;
+    animation: pulse 2.4s ease-in-out infinite;
+  }
+  #save {
+    display: block; width: 100%;
+    padding: 18px 24px;
+    font: inherit; font-size: 18px; font-weight: 600; letter-spacing: .4px;
+    color: var(--btn-text); background: var(--btn);
+    border: 0; border-radius: 999px; cursor: pointer;
+    transition: transform .15s ease;
+  }
+  #save:active { transform: scale(.97); }
+  #save:focus-visible { outline: 3px solid var(--gold-light); outline-offset: 4px; }
+  .hint { margin: 14px 0 0; min-height: 1.2em; font-size: 14px; color: #a9a9ad; text-align: center; }
+
+  @keyframes spin  { to { --a: 360deg; } }
+  @keyframes pulse { 0%,100% { opacity: .35; } 50% { opacity: .75; } }
+  @media (prefers-reduced-motion: reduce) {
+    .glow, .glow::before { animation: none; }
+  }
+
+  /* ---------- LANDSCAPE phone: card fills the screen, button is below (scroll) ---------- */
+  @media (orientation: landscape) and (max-height: 600px) {
+    .stage { display: block; min-height: 0; padding: 0; }
+    .card-wrap {
+      height: 100dvh; width: 100%;
+      padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
+      align-items: center;
+    }
+    .card {
+      width: auto; height: auto;
+      max-width: 100%; max-height: 100dvh;
+      border-radius: 0; box-shadow: none;
+    }
+    .btn-wrap { padding: 36px 16px max(48px, env(safe-area-inset-bottom)); }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <div class="card-wrap">
+    <img class="card" id="card" src="card.png" alt="Business card">
+  </div>
+
+  <div class="btn-wrap">
+    <div class="glow"><button id="save" type="button">Save to contacts</button></div>
+    <p class="hint" id="hint" role="status"></p>
+  </div>
+</main>
+
+<script>
+// ============ EDIT ONLY THIS PART ============
+const P = {
+  firstName: "Your",
+  lastName:  "Name",
+  title:     "Your Position",
+  org:       "Your Company",
+  phone:     "+359888000000",
+  email:     "you@example.com",
+  website:   "https://example.com",   // "" to skip
+  linkedin:  "",                      // "" to skip
+  address:   "",                      // "" to skip
+  photoFile: "photo.jpg"              // used ONLY inside the saved contact (not shown on the page)
+};
+// =============================================
+
+const full = P.firstName + " " + P.lastName;
+document.title = full + " – Business Card";
+document.getElementById("card").alt = "Business card of " + full;
+
+const esc = s => String(s).replace(/\\/g,"\\\\").replace(/\n/g,"\\n").replace(/,/g,"\\,").replace(/;/g,"\\;");
+
+function toBase64(blob) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(String(r.result).split(",")[1]);
+    r.onerror = rej;
+    r.readAsDataURL(blob);
+  });
+}
+
+async function buildVcf() {
+  const L = [
+    "BEGIN:VCARD", "VERSION:3.0",
+    `N:${esc(P.lastName)};${esc(P.firstName)};;;`,
+    `FN:${esc(full)}`,
+    `ORG:${esc(P.org)}`,
+    `TITLE:${esc(P.title)}`,
+    `TEL;TYPE=CELL:${P.phone}`,
+    `EMAIL;TYPE=INTERNET:${P.email}`
+  ];
+  if (P.website)  L.push(`URL:${P.website}`);
+  if (P.linkedin) L.push(`URL:${P.linkedin}`);
+  if (P.address)  L.push(`ADR;TYPE=WORK:;;${esc(P.address)};;;;`);
+  try {
+    const resp = await fetch(P.photoFile);
+    if (resp.ok) L.push(`PHOTO;ENCODING=b;TYPE=JPEG:${await toBase64(await resp.blob())}`);
+  } catch (e) { /* save without photo */ }
+  L.push("END:VCARD");
+  return L.join("\r\n") + "\r\n";
+}
+
+document.getElementById("save").addEventListener("click", async () => {
+  const hint = document.getElementById("hint");
+  hint.textContent = "Preparing contact…";
+  const vcf = await buildVcf();
+  const url = URL.createObjectURL(new Blob([vcf], { type: "text/vcard;charset=utf-8" }));
+  const a = document.createElement("a");
+  a.href = url; a.download = full.replace(/\s+/g, "_") + ".vcf";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  hint.textContent = "Open the downloaded file and tap “Add contact”.";
+});
+</script>
+</body>
+</html>
